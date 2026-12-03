@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · Constructor de Micro-Innovación</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Tinos:wght@700&display=swap">
+<style>
+:root{color-scheme:light;--or:#E8522A;--gr:#077040;--ye:#F9D142;--line:#D6D9D7;--mute:#55605A;--soft:#F6F6F6}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 Nunito,system-ui,sans-serif;color:#141414;background:var(--soft)}
+h1,h2{font-family:Tinos,Georgia,serif;margin:0;line-height:1.1}
+header{background:var(--gr);color:#fff;padding:22px 0}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+button,.btn{font:inherit;font-weight:800;border-radius:30px;min-height:42px;padding:0 18px;border:2px solid transparent;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.b-or{background:var(--or);color:#141414}.b-wh{background:#fff;color:#05592F}.b-ol{background:#fff;border-color:var(--line);color:#141414}
+.card{background:#fff;border-radius:20px;padding:22px;margin:22px 0;border:1px solid var(--line)}
+input{font:inherit;width:100%;border:2px solid var(--line);border-radius:14px;padding:11px 14px;min-height:46px}
+.login{max-width:420px;margin:60px auto}
+.err{color:#A8320F;font-weight:700;margin-top:10px}
+.est{display:flex;flex-wrap:wrap;gap:10px}
+.pill{border-radius:20px;padding:6px 14px;font-weight:800;font-size:14px}
+.ok{background:#E6F2EB;color:#077040}.no{background:#FDE8E2;color:#A8320F}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.tools input{max-width:340px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;min-width:900px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--gr);color:#fff;position:sticky;top:0}
+tr.f{cursor:pointer}tr.f:hover{background:#FFF6D6}
+.sem{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+.verde{background:#2DBE6C}.amarillo{background:var(--ye)}.rojo{background:#E53B2C}
+.bar{height:8px;border-radius:6px;background:#E2E5E3;overflow:hidden;width:90px}.bar i{display:block;height:100%;background:var(--gr)}
+.mute{color:var(--mute);font-size:14px}
+dialog{border:0;border-radius:20px;max-width:860px;width:calc(100% - 30px);padding:0}
+dialog .hd{background:var(--or);padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+dialog .bd{padding:20px 22px;max-height:75vh;overflow:auto}
+.kv{padding:8px 0;border-bottom:1px solid var(--line)}.kv b{display:block;color:var(--gr)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Panel de administración</h1><div id="hdrBtns" hidden><a class="btn b-wh" href="/api/admin/fichas.csv">Descargar CSV</a> <button class="b-or" id="salir">Salir</button></div></div></header>
+
+<div class="wrap">
+  <form class="card login" id="login">
+    <h2>Entrar</h2>
+    <p class="mute">Contraseña de administrador.</p>
+    <input type="password" id="pw" autocomplete="current-password" required aria-label="Contraseña">
+    <p style="margin-top:14px"><button class="b-or" type="submit">Entrar</button></p>
+    <div class="err" id="loginErr" role="alert"></div>
+  </form>
+
+  <div id="panel" hidden>
+    <div class="card"><div class="est" id="estado"></div></div>
+    <div class="card">
+      <div class="tools"><b id="cuenta"></b><input id="buscar" type="search" placeholder="Buscar por correo, empresa o código" aria-label="Buscar"></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Empresa</th><th>Código</th><th>Correo</th><th>Avance</th><th>Semáforo</th><th>Presupuesto</th><th>Reportes</th><th>Actualizado</th></tr></thead>
+        <tbody id="filas"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<dialog id="det"><div class="hd"><h2 id="detT">Ficha</h2><button class="b-ol" id="cerrar">Cerrar</button></div><div class="bd" id="detB"></div></dialog>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cop = (n) => n > 0 ? '$' + Math.round(n).toLocaleString('es-CO') : '—';
+const fecha = (d) => d ? new Date(d).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+const linkSeguro = (u) => /^https:\/\//.test(u || '') ? u : '';
+let todas = [];
+
+async function api(url, opt) {
+  const r = await fetch(url, { credentials: 'same-origin', ...opt });
+  if (r.status === 401) { mostrarLogin(); throw new Error('401'); }
+  return r.json();
+}
+function mostrarLogin() { $('#login').hidden = false; $('#panel').hidden = true; $('#hdrBtns').hidden = true; }
+
+$('#login').onsubmit = async (e) => {
+  e.preventDefault(); $('#loginErr').textContent = '';
+  const r = await fetch('/api/admin/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { $('#loginErr').textContent = j.error || 'No se pudo entrar.'; return; }
+  $('#pw').value = ''; cargar();
+};
+$('#salir').onclick = async () => { await fetch('/api/admin/salir', { method: 'POST' }); mostrarLogin(); };
+$('#buscar').oninput = pintar;
+$('#cerrar').onclick = () => $('#det').close();
+
+async function cargar() {
+  try { todas = await api('/api/admin/fichas'); } catch { return; }
+  $('#login').hidden = true; $('#panel').hidden = false; $('#hdrBtns').hidden = false;
+  pintar();
+  api('/api/admin/estado').then((e) => {
+    const p = (ok, txt) => `<span class="pill ${ok ? 'ok' : 'no'}">${ok ? '✓' : '!'} ${esc(txt)}</span>`;
+    $('#estado').innerHTML = p(e.db, 'Base de datos') + p(e.correo, 'Correo (ZeptoMail)') +
+      p(e.drive, e.drive ? 'Drive: ' + e.driveCarpeta + (e.unidadCompartida ? ' (Unidad compartida)' : ' (¡no es Unidad compartida!)') : 'Drive: ' + (e.driveError || 'sin configurar'));
+  }).catch(() => {});
+}
+
+function pintar() {
+  const t = $('#buscar').value.trim().toLowerCase();
+  const l = todas.filter((f) => !t || [f.email, f.empresa, f.codigo].some((x) => String(x || '').toLowerCase().includes(t)));
+  $('#cuenta').textContent = l.length + ' participante(s)';
+  $('#filas').innerHTML = l.map((f) => `<tr class="f" data-id="${f.id}">
+    <td><b>${esc(f.empresa || '—')}</b></td><td>${esc(f.codigo || '—')}</td><td>${esc(f.email)}</td>
+    <td><div class="bar"><i style="width:${Number(f.avance) || 0}%"></i></div><span class="mute">${Number(f.avance) || 0}%</span></td>
+    <td>${f.semaforo ? `<span class="sem ${esc(f.semaforo)}"></span>${esc(f.semaforo)}` : '—'}</td>
+    <td>${cop(Number(f.total_costo))}</td>
+    <td>${f.n_reportes}${linkSeguro(f.ultimo_reporte) ? ` · <a href="${esc(f.ultimo_reporte)}" target="_blank" rel="noopener">último</a>` : ''}</td>
+    <td class="mute">${fecha(f.actualizado || f.creado)}</td></tr>`).join('') || '<tr><td colspan="8" class="mute">Sin resultados.</td></tr>';
+  document.querySelectorAll('tr.f').forEach((tr) => tr.onclick = (e) => { if (e.target.closest('a')) return; detalle(tr.dataset.id); });
+}
+
+async function detalle(id) {
+  const j = await api('/api/admin/fichas/' + id);
+  const d = j.ficha?.datos?.d || {};
+  const kv = (k, v) => `<div class="kv"><b>${esc(k)}</b>${esc(v || '—')}</div>`;
+  const tareas = (j.ficha?.datos?.tareas || []).filter((x) => x.t).map((x) => `${x.t} · ${x.r || 'sin responsable'} · ${x.d || 0} días`).join('\n');
+  const rubros = (j.ficha?.datos?.rubros || []).filter((x) => x.c || x.v).map((x) => `${x.c || 'Sin concepto'}: ${cop(Number(x.v))}`).join('\n');
+  $('#detT').textContent = d.empresa || j.usuario.email;
+  $('#detB').innerHTML = kv('Correo', j.usuario.email) + kv('Código', d.codigo) + kv('Reto', d.reto) + kv('Objetivo', d.objetivo) + kv('Tipos de innovación', d.tipo) +
+    kv('Solución frugal', d.cambio) + kv('Qué se reemplaza', d.reemplazo) + kv('Recurso local', d.local) + kv('Cuidado', d.cuidado) +
+    `<div class="kv" style="white-space:pre-line"><b>Tareas</b>${esc(tareas || '—')}</div>` +
+    `<div class="kv" style="white-space:pre-line"><b>Presupuesto</b>${esc(rubros || '—')}</div>` + kv('Fuente de recursos', d.fuente) +
+    `<div class="kv"><b>Reportes en Drive</b>${j.reportes.length ? j.reportes.map((r) => linkSeguro(r.drive_link) ? `<a href="${esc(r.drive_link)}" target="_blank" rel="noopener">${esc(r.nombre)}</a>` : esc(r.nombre)).join('<br>') : '—'}</div>`;
+  $('#det').showModal();
+}
+
+cargar();
+</script>
+</body>
+</html>

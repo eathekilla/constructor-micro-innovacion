@@ -1,0 +1,25 @@
+{
+  "name": "constructor-micro-innovacion",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Constructor Express de Micro-Innovación: app web con login por correo, PostgreSQL y reportes en Google Drive.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "@googleapis/drive": "^8.16.0",
+    "@vitejs/plugin-react": "^4.5.0",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.1.0",
+    "pg": "^8.16.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "vite": "^6.3.0"
+  }
+}

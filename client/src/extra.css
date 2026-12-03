@@ -1,0 +1,13 @@
+/* Añadidos para la versión web (login, sesión, estado de guardado) */
+.sesion{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px;font-size:14px;opacity:.95}
+.sesion button{background:none;border:0;color:#fff;text-decoration:underline;font-weight:800;padding:6px 0;min-height:44px}
+.saved i.err{background:var(--or)}
+.saved i.pend{background:var(--ye)}
+.login-card{max-width:520px;margin:36px auto 60px;background:var(--card);border:1px solid var(--line);border-radius:26px;overflow:hidden}
+.login-card .hd{background:var(--ye);color:#077040;padding:24px 28px}
+.login-card .hd h2{font-size:clamp(28px,4vw,38px)}
+.login-card .bd{padding:24px 28px 28px;display:flex;flex-direction:column;gap:14px}
+.login-card .ok{background:var(--tint-g);border-radius:16px;padding:14px 18px;font-weight:700}
+.login-card .bad{background:var(--tint-r);border-radius:16px;padding:14px 18px;font-weight:700}
+.cargando{padding:80px 20px;text-align:center;color:var(--mute)}
+.login-card .q{align-self:flex-start}
