@@ -6,9 +6,19 @@ import { Readable } from 'node:stream';
 
 let cliente = null;
 
+// Variables sueltas: GOOGLE_CLIENT_EMAIL + GOOGLE_PRIVATE_KEY (alternativa al JSON completo).
+function credencialesSueltas() {
+  const email = (process.env.GOOGLE_CLIENT_EMAIL || '').trim().replace(/^["']|["']$/g, '');
+  let key = (process.env.GOOGLE_PRIVATE_KEY || '').trim().replace(/^["']|["']$/g, '');
+  if (!email || !key) return null;
+  key = key.replace(/\\n/g, '\n');
+  if (!/BEGIN PRIVATE KEY/.test(key)) throw new Error('GOOGLE_PRIVATE_KEY no parece una clave privada (debe empezar con -----BEGIN PRIVATE KEY-----).');
+  return { type: 'service_account', client_email: email, private_key: key, project_id: process.env.GOOGLE_PROJECT_ID || undefined };
+}
+
 function credenciales() {
   let raw = (process.env.GOOGLE_SERVICE_ACCOUNT_JSON || '').trim();
-  if (!raw) return null;
+  if (!raw) return credencialesSueltas();
   // Acepta: JSON tal cual, JSON entre comillas / escapado dos veces, o base64.
   if (/^['`]/.test(raw) && raw.endsWith(raw[0])) raw = raw.slice(1, -1).trim();
   if (!raw.startsWith('{') && !raw.startsWith('"')) {
@@ -32,13 +42,14 @@ function credenciales() {
 }
 
 export function driveConfigurado() {
-  return !!(process.env.GOOGLE_SERVICE_ACCOUNT_JSON && process.env.DRIVE_FOLDER_ID);
+  const hayCred = !!(process.env.GOOGLE_SERVICE_ACCOUNT_JSON || (process.env.GOOGLE_CLIENT_EMAIL && process.env.GOOGLE_PRIVATE_KEY));
+  return !!(hayCred && process.env.DRIVE_FOLDER_ID);
 }
 
 function getDrive() {
   if (cliente) return cliente;
   const credentials = credenciales();
-  if (!credentials) throw new Error('Falta GOOGLE_SERVICE_ACCOUNT_JSON');
+  if (!credentials) throw new Error('Faltan las credenciales de Google (GOOGLE_SERVICE_ACCOUNT_JSON, o GOOGLE_CLIENT_EMAIL + GOOGLE_PRIVATE_KEY)');
   const auth = new gauth.GoogleAuth({ credentials, scopes: ['https://www.googleapis.com/auth/drive'] });
   cliente = driveApi({ version: 'v3', auth });
   return cliente;

@@ -34,6 +34,7 @@ Ver `.env.example`. En Railway:
 | `MAIL_FROM` / `MAIL_FROM_NAME` | Remitente de un dominio verificado en ZeptoMail |
 | `ZEPTOMAIL_API_URL` | Opcional. Solo para cuentas de región UE (`https://api.zeptomail.eu/v1.1/email`) o India |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | JSON completo de la clave de la cuenta de servicio (o en base64) |
+| `GOOGLE_CLIENT_EMAIL` + `GOOGLE_PRIVATE_KEY` | Alternativa al JSON: correo de la cuenta de servicio y su clave privada (acepta `\n` literales) |
 | `DRIVE_FOLDER_ID` | ID de la carpeta destino dentro de la Unidad compartida |
 
 ## Configurar Google Drive (cuenta de servicio + Unidad compartida)

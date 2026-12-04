@@ -219,7 +219,7 @@ app.get('/api/admin/estado', requiereAdmin, async (req, res) => {
   if (driveConfigurado()) {
     try { const d = await probarDrive(); est.drive = true; est.driveCarpeta = d.name; est.unidadCompartida = !!d.driveId; est.driveCuenta = d.cuenta; }
     catch (e) { est.driveError = e.message; }
-  } else est.driveError = 'Faltan GOOGLE_SERVICE_ACCOUNT_JSON y/o DRIVE_FOLDER_ID';
+  } else est.driveError = 'Faltan las credenciales de Google y/o DRIVE_FOLDER_ID';
   res.json(est);
 });
 
