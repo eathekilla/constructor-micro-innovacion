@@ -97,6 +97,8 @@ export async function probarDrive() {
     const code = e.code || e.status;
     if (code === 404) throw new Error(`La cuenta de servicio ${cuenta} no ve la carpeta DRIVE_FOLDER_ID. Agrégala como miembro (Administrador de contenido) de la Unidad compartida y revisa el ID.`);
     if (code === 403 && /has not been used|disabled/i.test(e.message)) throw new Error('La Google Drive API no está habilitada en el proyecto de Google Cloud de la cuenta de servicio.');
+    if (/Invalid JWT Signature/i.test(e.message)) throw new Error(`Google rechazó la clave privada de ${cuenta}: no es una clave activa de esa cuenta (fue eliminada, es de otra cuenta o se dañó al copiarla). Crea una clave JSON nueva y pega el archivo completo sin editarlo.`);
+    if (/account not found|invalid_grant/i.test(e.message)) throw new Error(`Google no acepta las credenciales de ${cuenta} (${e.message}). Revisa que la cuenta de servicio exista y que la clave sea suya.`);
     throw e;
   }
 }
