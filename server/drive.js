@@ -9,9 +9,25 @@ let cliente = null;
 function credenciales() {
   let raw = (process.env.GOOGLE_SERVICE_ACCOUNT_JSON || '').trim();
   if (!raw) return null;
-  if (!raw.startsWith('{')) raw = Buffer.from(raw, 'base64').toString('utf8'); // permite pegarlo en base64
-  const c = JSON.parse(raw);
-  if (c.private_key) c.private_key = c.private_key.replace(/\\n/g, '\n');
+  // Acepta: JSON tal cual, JSON entre comillas / escapado dos veces, o base64.
+  if (/^['`]/.test(raw) && raw.endsWith(raw[0])) raw = raw.slice(1, -1).trim();
+  if (!raw.startsWith('{') && !raw.startsWith('"')) {
+    const dec = Buffer.from(raw, 'base64').toString('utf8').trim();
+    if (dec.startsWith('{')) raw = dec;
+  }
+  let c;
+  try { c = JSON.parse(raw); } catch (e) {
+    throw new Error('GOOGLE_SERVICE_ACCOUNT_JSON no es un JSON válido (' + e.message + '). Pega el contenido completo del archivo .json descargado.');
+  }
+  for (let i = 0; i < 2 && typeof c === 'string'; i++) c = JSON.parse(c);
+  if (!c || typeof c !== 'object') throw new Error('GOOGLE_SERVICE_ACCOUNT_JSON no contiene un objeto JSON.');
+  if (c.web || c.installed) {
+    throw new Error('Pegaste la credencial de un "ID de cliente OAuth", no la clave de una cuenta de servicio. En Google Cloud ve a IAM → Cuentas de servicio → (tu cuenta) → Claves → Agregar clave → JSON, y pega ese archivo.');
+  }
+  if (!c.client_email || !c.private_key) {
+    throw new Error('El JSON no parece una clave de cuenta de servicio. Campos recibidos: ' + (Object.keys(c).join(', ') || 'ninguno') + '. Se esperan "type": "service_account", "client_email" y "private_key".');
+  }
+  c.private_key = c.private_key.replace(/\\n/g, '\n');
   return c;
 }
 
@@ -62,6 +78,14 @@ export async function subirPdf(carpetaId, nombre, buffer) {
 }
 
 export async function probarDrive() {
-  const r = await getDrive().files.get({ fileId: process.env.DRIVE_FOLDER_ID, fields: 'id,name,driveId', ...ALL });
-  return r.data;
+  const cuenta = credenciales().client_email;
+  try {
+    const r = await getDrive().files.get({ fileId: process.env.DRIVE_FOLDER_ID.trim(), fields: 'id,name,driveId', ...ALL });
+    return { ...r.data, cuenta };
+  } catch (e) {
+    const code = e.code || e.status;
+    if (code === 404) throw new Error(`La cuenta de servicio ${cuenta} no ve la carpeta DRIVE_FOLDER_ID. Agrégala como miembro (Administrador de contenido) de la Unidad compartida y revisa el ID.`);
+    if (code === 403 && /has not been used|disabled/i.test(e.message)) throw new Error('La Google Drive API no está habilitada en el proyecto de Google Cloud de la cuenta de servicio.');
+    throw e;
+  }
 }

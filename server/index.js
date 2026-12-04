@@ -217,7 +217,7 @@ app.get('/api/admin/estado', requiereAdmin, async (req, res) => {
   const est = { db: false, correo: !!(process.env.ZEPTOMAIL_TOKEN && process.env.MAIL_FROM), drive: false, driveError: null };
   try { await q('SELECT 1'); est.db = true; } catch {}
   if (driveConfigurado()) {
-    try { const d = await probarDrive(); est.drive = true; est.driveCarpeta = d.name; est.unidadCompartida = !!d.driveId; }
+    try { const d = await probarDrive(); est.drive = true; est.driveCarpeta = d.name; est.unidadCompartida = !!d.driveId; est.driveCuenta = d.cuenta; }
     catch (e) { est.driveError = e.message; }
   } else est.driveError = 'Faltan GOOGLE_SERVICE_ACCOUNT_JSON y/o DRIVE_FOLDER_ID';
   res.json(est);

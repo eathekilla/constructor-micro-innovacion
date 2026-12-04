@@ -100,7 +100,8 @@ async function cargar() {
   api('/api/admin/estado').then((e) => {
     const p = (ok, txt) => `<span class="pill ${ok ? 'ok' : 'no'}">${ok ? '✓' : '!'} ${esc(txt)}</span>`;
     $('#estado').innerHTML = p(e.db, 'Base de datos') + p(e.correo, 'Correo (ZeptoMail)') +
-      p(e.drive, e.drive ? 'Drive: ' + e.driveCarpeta + (e.unidadCompartida ? ' (Unidad compartida)' : ' (¡no es Unidad compartida!)') : 'Drive: ' + (e.driveError || 'sin configurar'));
+      p(e.drive, e.drive ? 'Drive: ' + e.driveCarpeta + (e.unidadCompartida ? ' (Unidad compartida)' : ' (¡no es Unidad compartida!)') : 'Drive: ' + (e.driveError || 'sin configurar')) +
+      (e.driveCuenta ? `<span class="mute" style="align-self:center">Cuenta de servicio: ${esc(e.driveCuenta)}</span>` : '');
   }).catch(() => {});
 }
 
