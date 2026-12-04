@@ -233,6 +233,8 @@ export default function ConstructorView({ V, cargado }) {
 
               <div className="manana">
                 <h3>¿Qué puedes hacer desde mañana?</h3>
+                {V.mananaCargando && <p className="ia-nota" role="status">Preparando recomendaciones a la medida de tu ficha…</p>}
+                {V.mananaIA && <p className="ia-nota">Recomendaciones generadas con IA a partir de tu ficha. Revísalas antes de actuar.</p>}
                 <ol>
                   {V.manana.map((m) => <li key={m.key}>{m.x}</li>)}
                 </ol>

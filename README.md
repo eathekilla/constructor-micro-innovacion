@@ -49,3 +49,7 @@ npm install
 cp .env.example .env   # y completa DATABASE_URL como mínimo
 npm run build && node --env-file=.env server/index.js
 ```
+
+## Recomendaciones con IA (opcional)
+
+La sección "¿Qué puedes hacer desde mañana?" del reporte se genera con Claude si existe la variable `ANTHROPIC_API_KEY` (clave de https://console.anthropic.com). Sin ella, o si la llamada falla, se usan las recomendaciones por reglas. El resultado se guarda por ficha y solo se vuelve a pedir si cambian los datos. `IA_MODEL` permite cambiar el modelo (por defecto `claude-opus-5-5`).

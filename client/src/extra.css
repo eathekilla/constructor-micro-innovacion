@@ -11,3 +11,5 @@
 .login-card .bad{background:var(--tint-r);border-radius:16px;padding:14px 18px;font-weight:700}
 .cargando{padding:80px 20px;text-align:center;color:var(--mute)}
 .login-card .q{align-self:flex-start}
+
+.manana .ia-nota{margin:-4px 0 10px;font-size:14px;font-weight:600;opacity:.85}

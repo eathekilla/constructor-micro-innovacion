@@ -33,6 +33,20 @@ export default class Constructor extends React.Component {
     });
   }
   componentWillUnmount() { clearTimeout(this.tGuardar); }
+  componentDidUpdate() { if (this.state.step === 5 && this.state.cargado) this.pedirIA(); }
+  // Recomendaciones "desde mañana" con IA (si el servidor la tiene configurada); si falla quedan las de reglas.
+  firmaIA() { const { d, tareas, rubros } = this.state; return JSON.stringify([d, tareas, rubros]); }
+  pedirIA() {
+    if (!this.props.yo?.ia) return;
+    const firma = this.firmaIA(), ia = this.state.ia;
+    if (ia && ia.firma === firma) return; // ya pedida para estos datos (lista, en curso o fallida)
+    const { d, tareas, rubros } = this.state;
+    this.setState({ ia: { firma, estado: 'cargando', acciones: null } });
+    fetch('/api/ia/manana', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ datos: { d, tareas, rubros } }) })
+      .then((r) => r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)))
+      .then((j) => { if (this.state.ia?.firma === firma) this.setState({ ia: { firma, estado: 'ok', acciones: Array.isArray(j.acciones) ? j.acciones : null } }); })
+      .catch(() => { if (this.state.ia?.firma === firma) this.setState({ ia: { firma, estado: 'err', acciones: null } }); });
+  }
   // Dimensiones y canales de un JPG (marcador SOF), para incrustarlo en el PDF.
   jpgInfo(u) {
     let i = 2;
@@ -229,7 +243,8 @@ export default class Constructor extends React.Component {
     h2.push(mk('Hacer la prueba piloto en pequeña escala', RP, 'Días 31 a 50', 'Registro de resultados (cantidad, costo, comentarios)', 'Recomendado', 'rec3'));
     h2.push(mk('Comparar el resultado con el objetivo: ' + obj, RP, 'Días 51 a 55', 'Cifra de antes y después', 'Recomendado', 'rec4'));
     h2.push(mk('Decidir: ajustar, repetir o ampliar poco a poco', RP, 'Día 60', 'Decisión escrita y siguiente paso', 'Recomendado', 'rec5'));
-    const manana = [
+    const ia = this.state.ia, iaOk = !!(ia && ia.estado === 'ok' && ia.acciones?.length && ia.firma === this.firmaIA());
+    const manana = iaOk ? ia.acciones.map((x, i) => ({ key: 'ia' + i, x: String(x) })).filter((m) => !oc[m.key]) : [
       cl(d.objetivo) ? 'Escribe en una hoja esta meta y pégala donde la veas a diario: “' + sh(d.objetivo, 90) + '”.' : 'Escribe en una hoja la meta de tu prueba, con número y plazo.',
       'Pregunta a 3 clientes o conocidos qué opinan de este cambio: ' + (sh(d.cambio, 90) || 'tu idea de mejora') + '.',
       'Averigua precio y disponibilidad de ' + loc + '. Pide muestra o dos cotizaciones.',
@@ -251,7 +266,7 @@ export default class Constructor extends React.Component {
     if (sec2) L = L.concat(['PLAN DE TRABAJO (30 A 60 DÍAS)', 'Días 1 a 30: Validación y prototipo inicial'], H1.map(rowTxt), ['Días 31 a 60: Ajuste, prueba piloto y escalamiento inicial'], H2.map(rowTxt), ['']);
     if (sec3) L = L.concat(['¿QUÉ PUEDES HACER DESDE MAÑANA?'], manana.map((m, i) => (i + 1) + '. ' + m.x));
     const text = L.join('\n');
-    return { done, pct, cs, semCls, semMsg, totalDias, total, h1: H1, h2: H2, manana, resumen, text, pasa: totalDias > 60, sec1, sec2, sec3, nOc };
+    return { done, pct, cs, semCls, semMsg, totalDias, total, h1: H1, h2: H2, manana, mananaIA: iaOk, resumen, text, pasa: totalDias > 60, sec1, sec2, sec3, nOc };
   }
   pdf(M) {
     const W = 595, H = 842, ML = 50, UW = 495, pages = [];
@@ -397,7 +412,7 @@ export default class Constructor extends React.Component {
       noPrev: st === 1, prev: () => this.upd({ step: Math.max(1, st - 1) }), next: () => this.upd({ step: st + 1 }), nextTxt: st === 4 ? 'Generar reporte' : 'Siguiente',
       resumen: M.resumen.map((r) => ({ ...r, ...del(r.key), editar: () => this.upd({ step: r.step }) })),
       h1: M.h1.map(fila), h2: M.h2.map(fila),
-      manana: M.manana, dlNota: S.dlNota || '', hayNota: !!S.dlNota,
+      manana: M.manana, mananaIA: M.mananaIA, mananaCargando: S.ia?.estado === 'cargando', dlNota: S.dlNota || '', hayNota: !!S.dlNota,
       hayOcultos: nOc > 0, ocultosTxt: nOc === 1 ? 'Eliminaste 1 elemento del reporte.' : 'Eliminaste ' + nOc + ' elementos del reporte.', restaurar: () => this.upd({ ocultos: {}, delKey: '' }),
       empresa: d.empresa || '', onEmpresa: (e) => this.setD('empresa', e.target.value), codigo: d.codigo || '', onCodigo: (e) => this.setD('codigo', e.target.value), correo: d.correo || '', onCorreo: (e) => this.setD('correo', e.target.value), correoMal: !!this.cl(d.correo) && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(this.cl(d.correo)),
       pasaDe60: M.pasa,

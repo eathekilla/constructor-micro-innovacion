@@ -55,6 +55,8 @@ export async function migrate() {
     );
     ALTER TABLE usuarios ALTER COLUMN email DROP NOT NULL;
     ALTER TABLE fichas ADD COLUMN IF NOT EXISTS correo TEXT;
+    ALTER TABLE fichas ADD COLUMN IF NOT EXISTS ia_manana JSONB;
+    ALTER TABLE fichas ADD COLUMN IF NOT EXISTS ia_clave TEXT;
     CREATE INDEX IF NOT EXISTS reportes_usuario_idx ON reportes(usuario_id, creado DESC);
   `);
 }

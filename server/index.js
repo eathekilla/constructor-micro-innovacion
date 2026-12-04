@@ -5,6 +5,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { q, migrate, limpiarCaducados } from './db.js';
+import { iaConfigurada, entradaIA, claveIA, recomendacionesManana } from './ia.js';
 import { driveConfigurado, asegurarCarpeta, carpetaExiste, subirPdf, probarDrive } from './drive.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -100,7 +101,7 @@ app.post('/api/ficha/nueva', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-app.get('/api/yo', (req, res) => res.json({ drive: driveConfigurado() }));
+app.get('/api/yo', (req, res) => res.json({ drive: driveConfigurado(), ia: iaConfigurada() }));
 
 // Ficha (estado completo del constructor)
 app.get('/api/ficha', async (req, res, next) => {
@@ -131,6 +132,32 @@ app.put('/api/ficha', express.json({ limit: '1mb' }), async (req, res, next) => 
       [req.usuario.id, datos, corto(m.empresa), corto(m.codigo, 100), Math.round(num(m.avance, 100)), sem, num(m.totalCosto), Math.round(num(m.totalDias, 1e6)), corto(m.correo, 254)]);
     res.json({ ok: true, actualizado: r.rows[0].actualizado });
   } catch (e) { next(e); }
+});
+
+// Recomendaciones con IA para "¿Qué puedes hacer desde mañana?" (se guardan para no repetir la llamada)
+const enCurso = new Map();
+app.post('/api/ia/manana', express.json({ limit: '1mb' }), async (req, res, next) => {
+  try {
+    if (!iaConfigurada()) return res.status(503).json({ error: 'ia-no-configurada' });
+    const datos = req.body?.datos;
+    if (!datos || typeof datos !== 'object' || Array.isArray(datos)) return res.status(400).json({ error: 'datos inválidos' });
+    const u = await usuarioDeSesion(req);
+    const entrada = entradaIA(datos);
+    const clave = claveIA(entrada);
+    if (u) {
+      const r = await q('SELECT ia_manana FROM fichas WHERE usuario_id = $1 AND ia_clave = $2', [u.id, clave]);
+      if (r.rows[0]?.ia_manana) return res.json({ acciones: r.rows[0].ia_manana, cache: true });
+    }
+    if (limitar('ia:' + req.ip, 30, 3600e3) || (u && limitar('iau:' + u.id, 12, 3600e3)))
+      return res.status(429).json({ error: 'Demasiadas solicitudes de recomendaciones. Intenta más tarde.' });
+    if (!enCurso.has(clave)) enCurso.set(clave, recomendacionesManana(entrada).finally(() => enCurso.delete(clave)));
+    const acciones = await enCurso.get(clave);
+    if (u) await q('UPDATE fichas SET ia_manana = $2, ia_clave = $3 WHERE usuario_id = $1', [u.id, JSON.stringify(acciones), clave]);
+    res.json({ acciones });
+  } catch (e) {
+    console.error('[ia]', e?.status || '', e?.message || e);
+    res.status(502).json({ error: 'No se pudieron generar las recomendaciones con IA.' });
+  }
 });
 
 // Reportes PDF → Google Drive
@@ -175,7 +202,7 @@ app.post('/api/admin/entrar', express.json({ limit: '4kb' }), (req, res) => {
 app.post('/api/admin/salir', (req, res) => { res.clearCookie('cemi_admin', { path: '/' }); res.json({ ok: true }); });
 
 app.get('/api/admin/estado', requiereAdmin, async (req, res) => {
-  const est = { db: false, drive: false, driveError: null };
+  const est = { db: false, drive: false, driveError: null, ia: iaConfigurada() };
   try { await q('SELECT 1'); est.db = true; } catch {}
   if (driveConfigurado()) {
     try { const d = await probarDrive(); est.drive = true; est.driveCarpeta = d.name; est.unidadCompartida = !!d.driveId; est.driveCuenta = d.cuenta; }
