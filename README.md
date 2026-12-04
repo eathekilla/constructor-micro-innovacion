@@ -11,7 +11,7 @@ App web (React + Node/Express) para armar una prueba de innovación en pequeña 
 
 ```
 client/            Frontend (Vite + React). Lógica original en Constructor.jsx, vista en View.jsx
-client/public/     Archivos estáticos. Pon aquí logo.jpg (logo de Futuro Rural)
+client/public/     Archivos estáticos (logo.jpg: ícono de Futuro Rural, usado en la cabecera y el PDF)
 server/index.js    API, sesiones, rutas de admin y servidor del frontend
 server/db.js       Conexión y migraciones (se crean las tablas al arrancar)
 server/mail.js     Envío por API de ZeptoMail
