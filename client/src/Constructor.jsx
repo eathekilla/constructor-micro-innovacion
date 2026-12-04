@@ -60,7 +60,7 @@ export default class Constructor extends React.Component {
     const fin = () => { this.guardando = false; if (this.pendiente) this.guardarNube(); };
     const { d, tareas, rubros, orig, notas, step, nid, ocultos, edits } = this.state;
     const M = this.model();
-    const body = { datos: { d, tareas, rubros, orig, notas, step, nid, ocultos, edits }, resumen: { empresa: this.cl(d.empresa), codigo: this.cl(d.codigo), avance: M.pct, semaforo: M.semCls, totalCosto: M.total, totalDias: M.totalDias } };
+    const body = { datos: { d, tareas, rubros, orig, notas, step, nid, ocultos, edits }, resumen: { empresa: this.cl(d.empresa), codigo: this.cl(d.codigo), correo: this.cl(d.correo), avance: M.pct, semaforo: M.semCls, totalCosto: M.total, totalDias: M.totalDias } };
     const n = (this.nGuardar = (this.nGuardar || 0) + 1);
     fetch('/api/ficha', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then((r) => {
@@ -237,12 +237,12 @@ export default class Constructor extends React.Component {
     ].map((x, i) => ({ key: 'm' + i, x: ed['m' + i] || x })).filter((m) => !oc[m.key]);
     const V = (x) => cl(x) || 'Sin completar';
     const resumen = [
-      { k: 'Empresa', v: V(d.empresa), step: 1 }, { k: 'Código del programa', v: V(d.codigo), step: 1 },
+      { k: 'Empresa', v: V(d.empresa), step: 1 }, { k: 'Código del programa', v: V(d.codigo), step: 1 }, { k: 'Correo de contacto', v: V(d.correo), step: 1 },
       { k: 'Reto de innovación', v: V(d.reto), step: 1 }, { k: 'Objetivo SMART', v: V(d.objetivo), step: 1 }, { k: 'Tipos de innovación', v: V(d.tipo), step: 1 },
       { k: 'Solución frugal', v: V(d.cambio), step: 2 }, { k: 'Qué se reemplaza o adapta', v: V(d.reemplazo), step: 2 }, { k: 'Material o recurso local', v: V(d.local), step: 2 },
       { k: 'Cuidado a revisar', v: V(d.cuidado), step: 2 }, { k: 'Plan piloto', v: tOk.length + ' tarea(s) completas, ' + totalDias + ' días en total', step: 3 },
       { k: 'Presupuesto total', v: total > 0 ? this.cop(total) : 'Sin completar', step: 4 }, { k: 'Fuente de recursos', v: V(d.fuente), step: 4 }
-    ].map((r, i) => ({ ...r, key: 'r' + i, canDel: (i >= 2 && i <= 8) || i === 11 })).filter((r) => !oc[r.key]);
+    ].map((r, i) => ({ ...r, key: 'r' + i, canDel: (i >= 3 && i <= 9) || i === 12 })).filter((r) => !oc[r.key]);
     const H1 = h1.filter((r) => !oc[r.key]), H2 = h2.filter((r) => !oc[r.key]);
     const sec1 = true, sec2 = true, sec3 = true, nOc = Object.keys(oc).length;
     const rowTxt = (r) => '- ' + r.plazo + ' | ' + r.act + ' | ' + r.resp + ' | ' + r.ent;
@@ -269,8 +269,8 @@ export default class Constructor extends React.Component {
     ops.push('0 g');
     y = 760;
     bar('FICHA DE MICRO-INNOVACIÓN', G, '1 1 1');
-    const dd = this.state.d, em = this.cl(dd.empresa), co = this.cl(dd.codigo);
-    add('Constructor Express de Micro-Innovación' + (em ? ' · ' + em : '') + (co ? ' · Código ' + co : ''), 10, false, 0, 6);
+    const dd = this.state.d, em = this.cl(dd.empresa), co = this.cl(dd.codigo), ce = this.cl(dd.correo);
+    add('Constructor Express de Micro-Innovación' + (em ? ' · ' + em : '') + (co ? ' · Código ' + co : '') + (ce ? ' · ' + ce : ''), 10, false, 0, 6);
     if (M.sec1) {
     bar('1. RESUMEN EJECUTIVO', G, '1 1 1');
     M.resumen.forEach((r) => { add(r.k, 10, true, 0, 0); add(r.v, 11, false, 0, 5); });
@@ -312,7 +312,7 @@ export default class Constructor extends React.Component {
     clearTimeout(this.tGuardar);
     const { d, tareas, rubros, orig, notas, step, nid, ocultos, edits } = this.state;
     const M = this.model();
-    fetch('/api/ficha', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ datos: { d, tareas, rubros, orig, notas, step, nid, ocultos, edits }, resumen: { empresa: this.cl(d.empresa), codigo: this.cl(d.codigo), avance: M.pct, semaforo: M.semCls, totalCosto: M.total, totalDias: M.totalDias } }) })
+    fetch('/api/ficha', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ datos: { d, tareas, rubros, orig, notas, step, nid, ocultos, edits }, resumen: { empresa: this.cl(d.empresa), codigo: this.cl(d.codigo), correo: this.cl(d.correo), avance: M.pct, semaforo: M.semCls, totalCosto: M.total, totalDias: M.totalDias } }) })
       .catch(() => {})
       .then(() => fetch('/api/reportes', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/pdf' }, body: blob }))
       .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
@@ -353,7 +353,7 @@ export default class Constructor extends React.Component {
   renderVals() {
     const S = this.state, d = S.d, M = this.model();
     const mk = (k, label, ph, small) => ({ id: 'f-' + k, small: small || '', hasSmall: !!small, label, ph, v: d[k] || '', on: (e) => this.setD(k, e.target.value), mej: () => this.mejorar(k), nota: S.notas[k] || '', hasNota: !!S.notas[k], hint: k === 'reemplazo' ? hintTxt : '', hasHint: k === 'reemplazo' });
-    const ex = { empresa: 'Mermeladas La Vereda (ejemplo)', codigo: 'EJEMPLO-001', reto: 'Comprar otro envase más barato para mi mermelada porque el proveedor sube precios', objetivo: 'Reducir 20% el costo de envase y despacho de la mermelada artesanal en 60 días, probando con 50 frascos', tipo: 'Procesos; Canal', cambio: 'Frascos de vidrio reutilizados de clientes y cajas de cartón local para despachar', reemplazo: 'El frasco y la caja que compro a un solo proveedor de otra ciudad', local: 'Frascos recuperados y lavados, y cartón de una cooperativa de reciclaje del barrio', cuidado: 'Lavado y esterilizado de frascos, rótulo con fecha de vencimiento y tapas que sellen bien', fuente: 'Recursos propios y reinversión de las ventas de la semana' };
+    const ex = { empresa: 'Mermeladas La Vereda (ejemplo)', codigo: 'EJEMPLO-001', correo: 'contacto@ejemplo.com', reto: 'Comprar otro envase más barato para mi mermelada porque el proveedor sube precios', objetivo: 'Reducir 20% el costo de envase y despacho de la mermelada artesanal en 60 días, probando con 50 frascos', tipo: 'Procesos; Canal', cambio: 'Frascos de vidrio reutilizados de clientes y cajas de cartón local para despachar', reemplazo: 'El frasco y la caja que compro a un solo proveedor de otra ciudad', local: 'Frascos recuperados y lavados, y cartón de una cooperativa de reciclaje del barrio', cuidado: 'Lavado y esterilizado de frascos, rótulo con fecha de vencimiento y tapas que sellen bien', fuente: 'Recursos propios y reinversión de las ventas de la semana' };
     const pasoTxt = ['Reto y objetivo', 'Solución frugal', 'Plan de prueba piloto', 'Presupuesto y viabilidad'];
     const FU = ['Recursos propios', 'Reinversión de ventas', 'Apoyo del programa', 'Alianza'];
     const sk = { verde: 'g', amarillo: 'y', rojo: 'r' }[M.semCls];
@@ -399,7 +399,7 @@ export default class Constructor extends React.Component {
       h1: M.h1.map(fila), h2: M.h2.map(fila),
       manana: M.manana, dlNota: S.dlNota || '', hayNota: !!S.dlNota,
       hayOcultos: nOc > 0, ocultosTxt: nOc === 1 ? 'Eliminaste 1 elemento del reporte.' : 'Eliminaste ' + nOc + ' elementos del reporte.', restaurar: () => this.upd({ ocultos: {}, delKey: '' }),
-      empresa: d.empresa || '', onEmpresa: (e) => this.setD('empresa', e.target.value), codigo: d.codigo || '', onCodigo: (e) => this.setD('codigo', e.target.value),
+      empresa: d.empresa || '', onEmpresa: (e) => this.setD('empresa', e.target.value), codigo: d.codigo || '', onCodigo: (e) => this.setD('codigo', e.target.value), correo: d.correo || '', onCorreo: (e) => this.setD('correo', e.target.value), correoMal: !!this.cl(d.correo) && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(this.cl(d.correo)),
       pasaDe60: M.pasa,
       copiar: () => this.copy(M.text), copiarTxt: S.copied ? '¡Copiado!' : 'Copiar resumen para WhatsApp',
       descargarPdf: () => this.pdf(M),

@@ -123,12 +123,12 @@ app.put('/api/ficha', express.json({ limit: '1mb' }), async (req, res, next) => 
     if (!datos || typeof datos !== 'object' || Array.isArray(datos)) return res.status(400).json({ error: 'datos inválidos' });
     const m = req.body?.resumen || {};
     const sem = ['verde', 'amarillo', 'rojo'].includes(m.semaforo) ? m.semaforo : null;
-    const r = await q(`INSERT INTO fichas (usuario_id, datos, empresa, codigo, avance, semaforo, total_costo, total_dias, actualizado)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
-      ON CONFLICT (usuario_id) DO UPDATE SET datos = EXCLUDED.datos, empresa = EXCLUDED.empresa, codigo = EXCLUDED.codigo,
+    const r = await q(`INSERT INTO fichas (usuario_id, datos, empresa, codigo, correo, avance, semaforo, total_costo, total_dias, actualizado)
+      VALUES ($1, $2, $3, $4, $9, $5, $6, $7, $8, now())
+      ON CONFLICT (usuario_id) DO UPDATE SET datos = EXCLUDED.datos, empresa = EXCLUDED.empresa, codigo = EXCLUDED.codigo, correo = EXCLUDED.correo,
         avance = EXCLUDED.avance, semaforo = EXCLUDED.semaforo, total_costo = EXCLUDED.total_costo, total_dias = EXCLUDED.total_dias, actualizado = now()
       RETURNING actualizado`,
-      [req.usuario.id, datos, corto(m.empresa), corto(m.codigo, 100), Math.round(num(m.avance, 100)), sem, num(m.totalCosto), Math.round(num(m.totalDias, 1e6))]);
+      [req.usuario.id, datos, corto(m.empresa), corto(m.codigo, 100), Math.round(num(m.avance, 100)), sem, num(m.totalCosto), Math.round(num(m.totalDias, 1e6)), corto(m.correo, 254)]);
     res.json({ ok: true, actualizado: r.rows[0].actualizado });
   } catch (e) { next(e); }
 });
@@ -185,7 +185,7 @@ app.get('/api/admin/estado', requiereAdmin, async (req, res) => {
 });
 
 const SQL_LISTA = `SELECT u.id, u.email, u.creado, u.ultimo_acceso, u.drive_folder_id,
-  f.empresa, f.codigo, f.avance, f.semaforo, f.total_costo, f.total_dias, f.actualizado,
+  f.empresa, f.codigo, f.correo, f.avance, f.semaforo, f.total_costo, f.total_dias, f.actualizado,
   (SELECT count(*) FROM reportes r WHERE r.usuario_id = u.id)::int AS n_reportes,
   (SELECT r.drive_link FROM reportes r WHERE r.usuario_id = u.id ORDER BY r.creado DESC LIMIT 1) AS ultimo_reporte
   FROM usuarios u JOIN fichas f ON f.usuario_id = u.id ORDER BY f.actualizado DESC`;
@@ -212,7 +212,7 @@ const csvCel = (v) => {
 };
 app.get('/api/admin/fichas.csv', requiereAdmin, async (req, res, next) => {
   try {
-    const r = await q(`SELECT u.id AS ficha, f.empresa, f.codigo, f.avance, f.semaforo, f.total_costo, f.total_dias, f.actualizado,
+    const r = await q(`SELECT u.id AS ficha, f.empresa, f.codigo, f.correo, f.avance, f.semaforo, f.total_costo, f.total_dias, f.actualizado,
       f.datos->'d'->>'reto' AS reto, f.datos->'d'->>'objetivo' AS objetivo, f.datos->'d'->>'tipo' AS tipos,
       f.datos->'d'->>'cambio' AS cambio, f.datos->'d'->>'reemplazo' AS reemplazo, f.datos->'d'->>'local' AS recurso_local,
       f.datos->'d'->>'cuidado' AS cuidado, f.datos->'d'->>'fuente' AS fuente_recursos,

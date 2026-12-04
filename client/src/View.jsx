@@ -95,6 +95,12 @@ export default function ConstructorView({ V, cargado }) {
                   <input id="f-codigo" className="in" type="text" autoComplete="off" placeholder="El código que te asignó el programa" value={V.codigo} onChange={V.onCodigo} />
                 </div>
               </div>
+              <div className="f">
+                <label className="q" htmlFor="f-correo">Correo electrónico de contacto</label>
+                <small>Para que el programa pueda escribirte sobre tu prueba de innovación.</small>
+                <input id="f-correo" className="in" type="email" autoComplete="email" inputMode="email" placeholder="tucorreo@ejemplo.com" value={V.correo} onChange={V.onCorreo} aria-invalid={V.correoMal} aria-describedby="f-correo-err" style={{ maxWidth: 560 }} />
+                {V.correoMal && <div id="f-correo-err" className="nota">Revisa el correo: parece incompleto (ejemplo: nombre@dominio.com).</div>}
+              </div>
               {V.f1.map((f) => <Campo key={f.id} f={f} />)}
               <div className="f">
                 <span className="q">¿Qué tipo de innovación es?</span>

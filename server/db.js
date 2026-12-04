@@ -54,6 +54,7 @@ export async function migrate() {
       creado TIMESTAMPTZ NOT NULL DEFAULT now()
     );
     ALTER TABLE usuarios ALTER COLUMN email DROP NOT NULL;
+    ALTER TABLE fichas ADD COLUMN IF NOT EXISTS correo TEXT;
     CREATE INDEX IF NOT EXISTS reportes_usuario_idx ON reportes(usuario_id, creado DESC);
   `);
 }

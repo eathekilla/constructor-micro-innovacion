@@ -56,9 +56,9 @@ dialog .bd{padding:20px 22px;max-height:75vh;overflow:auto}
   <div id="panel" hidden>
     <div class="card"><div class="est" id="estado"></div></div>
     <div class="card">
-      <div class="tools"><b id="cuenta"></b><input id="buscar" type="search" placeholder="Buscar por empresa, código o n.º de ficha" aria-label="Buscar"></div>
+      <div class="tools"><b id="cuenta"></b><input id="buscar" type="search" placeholder="Buscar por empresa, código, correo o n.º de ficha" aria-label="Buscar"></div>
       <div class="scroll"><table>
-        <thead><tr><th>Ficha</th><th>Empresa</th><th>Código</th><th>Avance</th><th>Semáforo</th><th>Presupuesto</th><th>Reportes</th><th>Actualizado</th></tr></thead>
+        <thead><tr><th>Ficha</th><th>Empresa</th><th>Código</th><th>Correo</th><th>Avance</th><th>Semáforo</th><th>Presupuesto</th><th>Reportes</th><th>Actualizado</th></tr></thead>
         <tbody id="filas"></tbody>
       </table></div>
     </div>
@@ -107,15 +107,15 @@ async function cargar() {
 
 function pintar() {
   const t = $('#buscar').value.trim().toLowerCase();
-  const l = todas.filter((f) => !t || ['#' + f.id, String(f.id), f.empresa, f.codigo].some((x) => String(x || '').toLowerCase().includes(t)));
+  const l = todas.filter((f) => !t || ['#' + f.id, String(f.id), f.empresa, f.codigo, f.correo].some((x) => String(x || '').toLowerCase().includes(t)));
   $('#cuenta').textContent = l.length + ' ficha(s)';
   $('#filas').innerHTML = l.map((f) => `<tr class="f" data-id="${f.id}">
-    <td class="mute">#${f.id}</td><td><b>${esc(f.empresa || '—')}</b></td><td>${esc(f.codigo || '—')}</td>
+    <td class="mute">#${f.id}</td><td><b>${esc(f.empresa || '—')}</b></td><td>${esc(f.codigo || '—')}</td><td>${esc(f.correo || '—')}</td>
     <td><div class="bar"><i style="width:${Number(f.avance) || 0}%"></i></div><span class="mute">${Number(f.avance) || 0}%</span></td>
     <td>${f.semaforo ? `<span class="sem ${esc(f.semaforo)}"></span>${esc(f.semaforo)}` : '—'}</td>
     <td>${cop(Number(f.total_costo))}</td>
     <td>${f.n_reportes}${linkSeguro(f.ultimo_reporte) ? ` · <a href="${esc(f.ultimo_reporte)}" target="_blank" rel="noopener">último</a>` : ''}</td>
-    <td class="mute">${fecha(f.actualizado || f.creado)}</td></tr>`).join('') || '<tr><td colspan="8" class="mute">Sin resultados.</td></tr>';
+    <td class="mute">${fecha(f.actualizado || f.creado)}</td></tr>`).join('') || '<tr><td colspan="9" class="mute">Sin resultados.</td></tr>';
   document.querySelectorAll('tr.f').forEach((tr) => tr.onclick = (e) => { if (e.target.closest('a')) return; detalle(tr.dataset.id); });
 }
 
@@ -126,7 +126,7 @@ async function detalle(id) {
   const tareas = (j.ficha?.datos?.tareas || []).filter((x) => x.t).map((x) => `${x.t} · ${x.r || 'sin responsable'} · ${x.d || 0} días`).join('\n');
   const rubros = (j.ficha?.datos?.rubros || []).filter((x) => x.c || x.v).map((x) => `${x.c || 'Sin concepto'}: ${cop(Number(x.v))}`).join('\n');
   $('#detT').textContent = (d.empresa || 'Sin nombre de empresa') + ' · ficha #' + j.usuario.id;
-  $('#detB').innerHTML = kv('Código', d.codigo) + kv('Reto', d.reto) + kv('Objetivo', d.objetivo) + kv('Tipos de innovación', d.tipo) +
+  $('#detB').innerHTML = kv('Código', d.codigo) + kv('Correo de contacto', d.correo) + kv('Reto', d.reto) + kv('Objetivo', d.objetivo) + kv('Tipos de innovación', d.tipo) +
     kv('Solución frugal', d.cambio) + kv('Qué se reemplaza', d.reemplazo) + kv('Recurso local', d.local) + kv('Cuidado', d.cuidado) +
     `<div class="kv" style="white-space:pre-line"><b>Tareas</b>${esc(tareas || '—')}</div>` +
     `<div class="kv" style="white-space:pre-line"><b>Presupuesto</b>${esc(rubros || '—')}</div>` + kv('Fuente de recursos', d.fuente) +
