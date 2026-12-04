@@ -21,7 +21,6 @@ export default class Constructor extends React.Component {
     let local = null;
     try { const raw = localStorage.getItem('cemi_v1'); if (raw) local = JSON.parse(raw); } catch (e) {}
     fetch('/api/ficha', { credentials: 'same-origin' }).then((r) => {
-      if (r.status === 401) { this.props.onSesionPerdida && this.props.onSesionPerdida(); return null; }
       return r.ok ? r.json() : Promise.reject(new Error('http ' + r.status));
     }).then((j) => {
       if (!j) return;
@@ -56,17 +55,21 @@ export default class Constructor extends React.Component {
     this.tGuardar = setTimeout(() => this.guardarNube(), 700);
   }
   guardarNube() {
+    if (this.guardando) { this.pendiente = true; return; } // uno a la vez (la primera vez crea la ficha)
+    this.guardando = true; this.pendiente = false;
+    const fin = () => { this.guardando = false; if (this.pendiente) this.guardarNube(); };
     const { d, tareas, rubros, orig, notas, step, nid, ocultos, edits } = this.state;
     const M = this.model();
     const body = { datos: { d, tareas, rubros, orig, notas, step, nid, ocultos, edits }, resumen: { empresa: this.cl(d.empresa), codigo: this.cl(d.codigo), avance: M.pct, semaforo: M.semCls, totalCosto: M.total, totalDias: M.totalDias } };
     const n = (this.nGuardar = (this.nGuardar || 0) + 1);
     fetch('/api/ficha', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then((r) => {
-        if (r.status === 401) { this.props.onSesionPerdida && this.props.onSesionPerdida(); return; }
         if (!r.ok) throw new Error('http ' + r.status);
         if (n === this.nGuardar) this.setState({ sync: 'ok', savedAt: this.hora() });
+        fin();
       })
       .catch(() => {
+        fin();
         if (n !== this.nGuardar) return;
         this.setState({ sync: 'err' });
         clearTimeout(this.tGuardar);
@@ -373,7 +376,7 @@ export default class Constructor extends React.Component {
       confirmar: S.confirm, enPasos: st <= 4, s1: st === 1, s2: st === 2, s3: st === 3, s4: st === 4, s5: st === 5,
       cargarEjemplo: () => this.upd({ d: ex, orig: {}, notas: {}, ocultos: {}, edits: {}, delKey: '', editKey: '', step: 1, nid: 20, tareas: [{ id: 11, t: 'Conseguir y lavar 50 frascos reutilizados', r: 'Ana', d: '7' }, { id: 12, t: 'Cotizar cajas de cartón con la cooperativa', r: 'Luis', d: '5' }, { id: 13, t: 'Armar y despachar 50 pedidos de prueba', r: 'Ana', d: '15' }, { id: 14, t: 'Medir costo por pedido y opinión de clientes', r: 'Luis', d: '7' }], rubros: [{ id: 11, c: 'Soda y jabón para lavar frascos', v: '20000' }, { id: 12, c: 'Cajas de cartón (50)', v: '40000' }, { id: 13, c: 'Rótulos impresos', v: '25000' }, { id: 14, c: 'Transporte de prueba', v: '30000' }] }),
       pedirLimpiar: () => this.setState({ confirm: true }), cancelarLimpiar: () => this.setState({ confirm: false }),
-      limpiar: () => { this.upd({ d: {}, orig: {}, notas: {}, ocultos: {}, edits: {}, delKey: '', editKey: '', step: 1, nid: 2, confirm: false, tareas: [{ id: 1, t: '', r: '', d: '' }], rubros: [{ id: 1, c: '', v: '' }] }); },
+      limpiar: () => { clearTimeout(this.tGuardar); this.nGuardar = (this.nGuardar || 0) + 1; this.setState({ cargado: false, confirm: false }); const reset = { d: {}, orig: {}, notas: {}, ocultos: {}, edits: {}, delKey: '', editKey: '', step: 1, nid: 2, confirm: false, tareas: [{ id: 1, t: '', r: '', d: '' }], rubros: [{ id: 1, c: '', v: '' }] }; fetch('/api/ficha/nueva', { method: 'POST', credentials: 'same-origin' }).catch(() => {}).then(() => { try { localStorage.removeItem('cemi_v1'); } catch (e) {} this.setState({ ...reset, cargado: true, savedAt: '', sync: 'ok', driveNota: '', dlNota: '' }); }); },
       verReporte: () => this.upd({ step: 5, dlNota: '', driveNota: '' }), volver: () => this.upd({ step: 1 }), volver4: () => this.upd({ step: 4 }),
       pasos: pasoTxt.map((t, i) => ({ txt: t, n: M.done[i] && st !== i + 1 ? '✓' : String(i + 1), cls: 'tab' + (st === i + 1 ? ' on' : '') + (M.done[i] ? ' ok' : ''), ir: () => this.upd({ step: i + 1 }) })),
       f1: [mk('reto', 'Reto de innovación', 'Ej.: comprar otro envase porque el proveedor sube precios', '¿Qué oportunidad o cuello de botella quieres transformar con una solución nueva o distinta?'), mk('objetivo', 'Objetivo de innovación', 'Ej.: Reducir 20% el costo en 60 días con una prueba de 50 unidades', 'Debe cumplir la metodología SMART: Específico, Medible, Alcanzable, Relevante y con Tiempo definido.')],
@@ -404,6 +407,6 @@ export default class Constructor extends React.Component {
     };
   }
   render() {
-    return <ConstructorView V={this.renderVals()} yo={this.props.yo} onSalir={this.props.onSalir} cargado={this.state.cargado} />;
+    return <ConstructorView V={this.renderVals()} cargado={this.state.cargado} />;
   }
 }

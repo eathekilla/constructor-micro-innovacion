@@ -39,7 +39,7 @@ function FilaPlan({ r }) {
   );
 }
 
-export default function ConstructorView({ V, yo, onSalir, cargado }) {
+export default function ConstructorView({ V, cargado }) {
   return (
     <div>
       <Header>
@@ -48,14 +48,13 @@ export default function ConstructorView({ V, yo, onSalir, cargado }) {
           <button className="btn b-wh" type="button" onClick={V.verReporte}>{Ico.reporte}Generar reporte</button>
           <button className="btn b-gh" type="button" onClick={V.pedirLimpiar}>{Ico.borrar}Limpiar todo</button>
         </div>
-        <div className="sesion"><span>Sesión: <b>{yo.email}</b></span><button type="button" onClick={onSalir}>Cerrar sesión</button></div>
         {V.confirmar && (
           <div className="cbox" role="alertdialog" aria-label="Confirmar borrado">
             <div className="hd"><h2>¿Borrar todo?</h2></div>
             <div className="bd">
-              <p>Se borrarán todas las respuestas de los 4 pasos. No se puede deshacer.</p>
+              <p>Se empezará una ficha nueva en blanco. La ficha actual queda guardada para el programa, pero ya no podrás editarla desde aquí.</p>
               <div className="acts">
-                <button className="btn b-or" type="button" onClick={V.limpiar}>Sí, borrar todo</button>
+                <button className="btn b-or" type="button" onClick={V.limpiar}>Sí, empezar de nuevo</button>
                 <button className="btn b-ol" type="button" onClick={V.cancelarLimpiar}>Cancelar</button>
               </div>
             </div>

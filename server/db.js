@@ -15,7 +15,7 @@ export async function migrate() {
   await q(`
     CREATE TABLE IF NOT EXISTS usuarios (
       id SERIAL PRIMARY KEY,
-      email TEXT NOT NULL UNIQUE,
+      email TEXT UNIQUE,
       drive_folder_id TEXT,
       creado TIMESTAMPTZ NOT NULL DEFAULT now(),
       ultimo_acceso TIMESTAMPTZ
@@ -53,6 +53,7 @@ export async function migrate() {
       bytes INT,
       creado TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    ALTER TABLE usuarios ALTER COLUMN email DROP NOT NULL;
     CREATE INDEX IF NOT EXISTS reportes_usuario_idx ON reportes(usuario_id, creado DESC);
   `);
 }

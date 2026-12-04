@@ -56,9 +56,9 @@ dialog .bd{padding:20px 22px;max-height:75vh;overflow:auto}
   <div id="panel" hidden>
     <div class="card"><div class="est" id="estado"></div></div>
     <div class="card">
-      <div class="tools"><b id="cuenta"></b><input id="buscar" type="search" placeholder="Buscar por correo, empresa o código" aria-label="Buscar"></div>
+      <div class="tools"><b id="cuenta"></b><input id="buscar" type="search" placeholder="Buscar por empresa, código o n.º de ficha" aria-label="Buscar"></div>
       <div class="scroll"><table>
-        <thead><tr><th>Empresa</th><th>Código</th><th>Correo</th><th>Avance</th><th>Semáforo</th><th>Presupuesto</th><th>Reportes</th><th>Actualizado</th></tr></thead>
+        <thead><tr><th>Ficha</th><th>Empresa</th><th>Código</th><th>Avance</th><th>Semáforo</th><th>Presupuesto</th><th>Reportes</th><th>Actualizado</th></tr></thead>
         <tbody id="filas"></tbody>
       </table></div>
     </div>
@@ -99,7 +99,7 @@ async function cargar() {
   pintar();
   api('/api/admin/estado').then((e) => {
     const p = (ok, txt) => `<span class="pill ${ok ? 'ok' : 'no'}">${ok ? '✓' : '!'} ${esc(txt)}</span>`;
-    $('#estado').innerHTML = p(e.db, 'Base de datos') + p(e.correo, 'Correo (ZeptoMail)') +
+    $('#estado').innerHTML = p(e.db, 'Base de datos') +
       p(e.drive, e.drive ? 'Drive: ' + e.driveCarpeta + (e.unidadCompartida ? ' (Unidad compartida)' : ' (¡no es Unidad compartida!)') : 'Drive: ' + (e.driveError || 'sin configurar')) +
       (e.driveCuenta ? `<span class="mute" style="align-self:center">Cuenta de servicio: ${esc(e.driveCuenta)}</span>` : '');
   }).catch(() => {});
@@ -107,10 +107,10 @@ async function cargar() {
 
 function pintar() {
   const t = $('#buscar').value.trim().toLowerCase();
-  const l = todas.filter((f) => !t || [f.email, f.empresa, f.codigo].some((x) => String(x || '').toLowerCase().includes(t)));
-  $('#cuenta').textContent = l.length + ' participante(s)';
+  const l = todas.filter((f) => !t || ['#' + f.id, String(f.id), f.empresa, f.codigo].some((x) => String(x || '').toLowerCase().includes(t)));
+  $('#cuenta').textContent = l.length + ' ficha(s)';
   $('#filas').innerHTML = l.map((f) => `<tr class="f" data-id="${f.id}">
-    <td><b>${esc(f.empresa || '—')}</b></td><td>${esc(f.codigo || '—')}</td><td>${esc(f.email)}</td>
+    <td class="mute">#${f.id}</td><td><b>${esc(f.empresa || '—')}</b></td><td>${esc(f.codigo || '—')}</td>
     <td><div class="bar"><i style="width:${Number(f.avance) || 0}%"></i></div><span class="mute">${Number(f.avance) || 0}%</span></td>
     <td>${f.semaforo ? `<span class="sem ${esc(f.semaforo)}"></span>${esc(f.semaforo)}` : '—'}</td>
     <td>${cop(Number(f.total_costo))}</td>
@@ -125,8 +125,8 @@ async function detalle(id) {
   const kv = (k, v) => `<div class="kv"><b>${esc(k)}</b>${esc(v || '—')}</div>`;
   const tareas = (j.ficha?.datos?.tareas || []).filter((x) => x.t).map((x) => `${x.t} · ${x.r || 'sin responsable'} · ${x.d || 0} días`).join('\n');
   const rubros = (j.ficha?.datos?.rubros || []).filter((x) => x.c || x.v).map((x) => `${x.c || 'Sin concepto'}: ${cop(Number(x.v))}`).join('\n');
-  $('#detT').textContent = d.empresa || j.usuario.email;
-  $('#detB').innerHTML = kv('Correo', j.usuario.email) + kv('Código', d.codigo) + kv('Reto', d.reto) + kv('Objetivo', d.objetivo) + kv('Tipos de innovación', d.tipo) +
+  $('#detT').textContent = (d.empresa || 'Sin nombre de empresa') + ' · ficha #' + j.usuario.id;
+  $('#detB').innerHTML = kv('Código', d.codigo) + kv('Reto', d.reto) + kv('Objetivo', d.objetivo) + kv('Tipos de innovación', d.tipo) +
     kv('Solución frugal', d.cambio) + kv('Qué se reemplaza', d.reemplazo) + kv('Recurso local', d.local) + kv('Cuidado', d.cuidado) +
     `<div class="kv" style="white-space:pre-line"><b>Tareas</b>${esc(tareas || '—')}</div>` +
     `<div class="kv" style="white-space:pre-line"><b>Presupuesto</b>${esc(rubros || '—')}</div>` + kv('Fuente de recursos', d.fuente) +
